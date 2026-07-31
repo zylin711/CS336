@@ -1,1 +1,19 @@
 .DS_Store
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Dataset
+data/*.txt
+
+# Generated artifacts
+*.pkl
+*.prof
+*.log
