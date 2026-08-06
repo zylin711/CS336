@@ -66,6 +66,57 @@ def parse_args():
 
     return parser.parse_args()
 
+def validate_args(args: argparse.Namespace):
+    positive_integer_args = {
+        "vocab_size": args.vocab_size,
+        "d_model": args.d_model,
+        "d_ff": args.d_ff,
+        "context_len": args.context_len,
+        "num_heads": args.num_heads,
+        "num_layers": args.num_layers,
+        "batch_size": args.batch_size,
+        "train_steps": args.train_steps,
+        "log_intervals": args.log_intervals,
+        "val_interval": args.val_interval,
+        "val_batches": args.val_batches,
+        "save_intervals": args.save_intervals,
+    }
+
+    for name, value in positive_integer_args.items():
+        if value <= 0:
+            raise ValueError(f"{name} must be positive, but got {value}")
+
+    if args.d_model % args.num_heads != 0:
+        raise ValueError(f"d_model={args.d_model} must be divisible by num_heads={args.num_heads}")
+
+    head_dim = args.d_model // args.num_heads
+    if head_dim % 2 != 0:
+        raise ValueError(f"head_dim={head_dim} must be even when using RoPE")
+
+    if args.max_lr < 0 or args.min_lr < 0:
+        raise ValueError("Learning rates must be non-negative")
+
+    if args.min_lr > args.max_lr:
+        raise ValueError(f"min_lr={args.min_lr} must not exceed max_lr={args.max_lr}")
+
+    if args.warm_up_it < 0:
+        raise ValueError(f"warm_up_it must be non-negative, got, {args.warm_up_it}")
+
+    if args.cosine_it <= args.warm_up_it:
+        raise ValueError(f"cosine_it must be greater than warm_up_it, but got cosine_it={args.cosine_it} and, warm_up_it={args.warm_up_it}")
+
+    if not 0.0 <= args.beta1 < 1.0:
+        raise ValueError(f"beta1 must be in [0, 1), got {args.beta1}")
+
+    if not 0.0 <= args.beta2 < 1.0:
+        raise ValueError(f"beta2 must be in [0, 1), got {args.beta2}")
+
+    if args.eps <= 0:
+        raise ValueError(f"eps must be positive, got {args.eps}")
+
+    if args.weight_decay < 0:
+        raise ValueError(f"weight_decay must be non-negative, got {args.weight_decay}")
+
 def get_device(device_arg: str):
     if device_arg != "auto":
         return device_arg
@@ -88,10 +139,7 @@ def get_dataset_memmap(path: str, dtype):
     if num_bytes == 0:
         raise ValueError(f"Data file is empty: {path}")
     if num_bytes % dtype.itemsize != 0:
-        raise ValueError(
-            f"File size {num_bytes} is not divisible by ",
-            f"dtype item size {dtype.itemsize}: {path}"
-        )
+        raise ValueError(f"File size {num_bytes} is not divisible by dtype item size {dtype.itemsize}: {path}")
     num_tokens = num_bytes // dtype.itemsize
     return np.memmap(path, dtype=dtype, mode="r", shape=(num_tokens,))
 
@@ -138,12 +186,6 @@ def main():
         raise ImportError("wandb is not installed.")
     set_random_seeds(args.seed)
 
-    if args.d_model % args.num_heads != 0:
-        raise ValueError("d_model must be divisible by num_heads")
-    head_dim = args.d_model // args.num_heads
-    if head_dim % 2 != 0:
-        raise ValueError("head_dim must be even when using RoPE")
-
     # Setup device
     device = get_device(args.device)
     print(f"Using device: {device}")
@@ -186,10 +228,7 @@ def main():
     if start_iter < 0:
         raise ValueError(f"Checkpoint contains invalid iteration: {start_iter}")
     if start_iter > args.train_steps:
-        raise ValueError(
-            f"Checkpoint iteration {start_iter} exceeds "
-            f"train_steps={args.train_steps}"
-        )
+        raise ValueError(f"Checkpoint iteration {start_iter} exceeds train_steps={args.train_steps}")
 
     # Log model info to wandb
     if use_wandb:
@@ -253,10 +292,7 @@ def main():
             if avg_val_loss < best_val_loss:
                 best_val_loss = avg_val_loss
                 save_checkpoint(model, optimizer, completed_step, best_checkpoint_path)
-                tqdm.write(
-                    f"Best checkpoint saved: {best_checkpoint_path} "
-                    f"(val_loss={best_val_loss:.4f})"
-                )
+                tqdm.write(f"Best checkpoint saved: {best_checkpoint_path}, val_loss={best_val_loss:.4f}")
 
         # Log once per step
         if use_wandb and metrics:
@@ -273,7 +309,7 @@ def main():
     # Final checkpoint
     final_checkpoint_path = os.path.join(args.save_ckp_path, f"checkpoint_final_{args.train_steps}.pt")
     save_checkpoint(model, optimizer, args.train_steps, final_checkpoint_path)
-    print(f"Final checkpoint saved: ", f"{final_checkpoint_path}")
+    print(f"Final checkpoint saved: {final_checkpoint_path}")
     print("Training completed!")
 
     # Finish wandb

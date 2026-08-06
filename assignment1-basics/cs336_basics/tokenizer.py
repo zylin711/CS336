@@ -125,7 +125,7 @@ class Tokenizer:
             for token_bytes in bpe_tokens:
                 token_id = self.token_to_id.get(token_bytes)
                 if token_id is None:
-                    raise ValueError("A token is not "f"in the vocabulary: {token_bytes!r}")
+                    raise ValueError(f"A token is not "f"in the vocabulary: {token_bytes!r}")
                 yield token_id
 
     # Encode an input string into a list of token IDs

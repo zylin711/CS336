@@ -158,3 +158,6 @@ data/*.txt
 
 # Generated artifacts
 artifacts/
+
+# Check points
+checkpoints/

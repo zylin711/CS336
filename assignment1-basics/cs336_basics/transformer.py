@@ -3,7 +3,7 @@ from torch import nn
 from cs336_basics.modules import Linear, Embedding, RMSNorm, SwiGLU, CausalMultiHeadSelfAttention
 
 class TransformerBlock(nn.Module):
-    def __init__(self, d_model: int, num_heads: int, d_ff: int, theta: float, max_seq_len: int, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
+    def __init__(self, d_model: int, num_heads: int, d_ff: int, theta: float, max_seq_len: int, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None):
         super().__init__()
         self.d_model = int(d_model)
         self.num_heads = int(num_heads)
@@ -14,13 +14,13 @@ class TransformerBlock(nn.Module):
         self.ln2 = RMSNorm(d_model, eps, device=device, dtype=dtype)
         self.ffn = SwiGLU(d_model, d_ff, device=device, dtype=dtype)
 
-    def forward(self, x: torch.Tensor, token_positions: torch.Tensor | None = None) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, token_positions: torch.Tensor | None = None):
         x = x + self.attn(self.ln1(x), token_positions)
         x = x + self.ffn(self.ln2(x))
         return x
 
 class TransformerLM(nn.Module):
-    def __init__(self, vocab_size: int, context_length: int, d_model: int, num_layers: int, num_heads: int, d_ff: int, theta: float, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
+    def __init__(self, vocab_size: int, context_length: int, d_model: int, num_layers: int, num_heads: int, d_ff: int, theta: float, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None):
         super().__init__()
         self.vocab_size = int(vocab_size)
         self.context_length = int(context_length)
@@ -32,7 +32,7 @@ class TransformerLM(nn.Module):
         self.ln_final = RMSNorm(d_model, eps, device=device, dtype=dtype)
         self.lm_head = Linear(in_features=d_model, out_features=vocab_size, device=device, dtype=dtype)
 
-    def forward(self, token_ids: torch.Tensor, token_positions: torch.Tensor | None = None) -> torch.Tensor:
+    def forward(self, token_ids: torch.Tensor, token_positions: torch.Tensor | None = None):
         seq_len = token_ids.shape[-1]
         if token_positions is None:
             token_positions = torch.arange(seq_len, device=token_ids.device)

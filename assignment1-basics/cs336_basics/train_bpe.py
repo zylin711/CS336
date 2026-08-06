@@ -137,7 +137,7 @@ def pretoken_counts_parallel(input_path, special_tokens, num_workers=None):
             for partial_counts in partial_results:
                 completed_chunks += 1
                 total_byte_counts.update(partial_counts)
-                print(f"Pretokenized chunk ", f"{completed_chunks}/{len(tasks)}", flush=True)
+                print(f"Pretokenized chunk {completed_chunks}/{len(tasks)}", flush=True)
 
     # Convert each unique bytes pre-token into initial byte tokens once
     word_counts = Counter()
@@ -216,7 +216,7 @@ def train_bpe(input_path, vocab_size, special_tokens):
     unique_special_tokens = list(dict.fromkeys(special_tokens))
     minimum_vocab_size = 256 + len(unique_special_tokens)
     if vocab_size < minimum_vocab_size:
-        raise ValueError( f"vocab_size must be at least {minimum_vocab_size}: ", "256 byte tokens plus the special tokens")
+        raise ValueError( f"vocab_size must be at least {minimum_vocab_size}.")
 
     # Initialize vocabulary
     # return vocab: dict[int, bytes]
@@ -310,7 +310,7 @@ def train_bpe(input_path, vocab_size, special_tokens):
         merge_count += 1
 
         if merge_count % 100 == 0:
-            print(f"Merge {merge_count}/{target_merges},", f"affected words={len(affected_words):,},", f"dirty pairs={len(dirty_pairs):,},", f"active pairs={len(pair_counts):,},", f"heap entries={len(pair_heap):,}", flush=True)
+            print(f"Merge {merge_count}/{target_merges}, affected words={len(affected_words):,}, dirty pairs={len(dirty_pairs):,}, active pairs={len(pair_counts):,}, heap entries={len(pair_heap):,}", flush=True)
         if merge_count % 25 == 0 and len(pair_heap) > 3 * len(pair_counts):
             pair_heap = build_pair_heap(pair_counts)
 

@@ -3,7 +3,7 @@ import torch
 from torch import nn
 
 class Linear(nn.Module):
-    def __init__(self, in_features: int, out_features: int, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
+    def __init__(self, in_features: int, out_features: int, device: torch.device | None = None, dtype: torch.dtype | None = None):
         super().__init__()
         self.in_features = int(in_features)
         self.out_features = int(out_features)
@@ -19,7 +19,7 @@ class Linear(nn.Module):
         return torch.einsum("...i,oi->...o", x, self.weight)
 
 class Embedding(nn.Module):
-    def __init__(self, num_embeddings: int, embedding_dim: int, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
+    def __init__(self, num_embeddings: int, embedding_dim: int, device: torch.device | None = None, dtype: torch.dtype | None = None):
         super().__init__()
         self.num_embeddings = int(num_embeddings)
         self.embedding_dim = int(embedding_dim)
@@ -28,18 +28,18 @@ class Embedding(nn.Module):
         nn.init.trunc_normal_(self.weight, mean=0.0, std=1.0, a=-3, b=3)
 
     # Lookup the embedding vectors for the given token IDs.
-    def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+    def forward(self, token_ids: torch.Tensor):
         return self.weight[token_ids]
 
 class RMSNorm(nn.Module):
-    def __init__(self, d_model: int, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
+    def __init__(self, d_model: int, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None):
         super().__init__()
         self.d_model = int(d_model)
         self.eps = float(eps)
         self.weight = nn.Parameter(torch.ones((d_model,), device=device, dtype=dtype))
 
     # Process an input tensor of shape (batch_size, sequence_length, d_model) and return a tensor of the same shape.
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor):
         in_dtype = x.dtype
         x = x.to(torch.float32)
         rms = torch.sqrt(torch.mean(x * x, dim=-1, keepdim=True) + self.eps)
@@ -48,7 +48,7 @@ class RMSNorm(nn.Module):
         return y.to(in_dtype)
 
 class SwiGLU(nn.Module):
-    def __init__(self, d_model: int, d_ff: int | None = None, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
+    def __init__(self, d_model: int, d_ff: int | None = None, device: torch.device | None = None, dtype: torch.dtype | None = None):
         super().__init__()
         if d_ff is None:
             d_ff = int(math.ceil(8.0 * d_model / 3.0))
@@ -60,7 +60,7 @@ class SwiGLU(nn.Module):
         self.w2 = Linear(in_features=d_ff, out_features=d_model, device=device, dtype=dtype)
         self.w3 = Linear(in_features=d_model, out_features=d_ff, device=device, dtype=dtype)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor):
         gate = self.w1(x)
         value = self.w3(x)
         silu_gate = gate * torch.sigmoid(gate)
@@ -68,7 +68,7 @@ class SwiGLU(nn.Module):
 
 # Rotary Positional Embedding
 class RoPE(nn.Module):
-    def __init__(self, theta: float, d_k: int, max_seq_len: int, device: torch.device | None = None) -> None:
+    def __init__(self, theta: float, d_k: int, max_seq_len: int, device: torch.device | None = None):
         super().__init__()
         self.theta = float(theta)
         self.d_k = int(d_k)
@@ -85,7 +85,7 @@ class RoPE(nn.Module):
         self.register_buffer("sin", torch.sin(angles), persistent=False)
 
     # Process an input tensor of shape (..., seq_len, d_k) and return a tensor of the same shape.
-    def forward(self, x: torch.Tensor, token_positions: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, token_positions: torch.Tensor):
         # Look up the angles for each token position.
         # Shape: (..., seq_len, d_k / 2)
         cos = self.cos[token_positions].to(dtype=x.dtype)
@@ -100,13 +100,13 @@ class RoPE(nn.Module):
         rotated = torch.stack([rotated_even, rotated_odd], dim=-1)
         return rotated.flatten(start_dim=-2)
 
-def softmax(x: torch.Tensor, dim: int) -> torch.Tensor:
+def softmax(x: torch.Tensor, dim: int):
     max_value = torch.max(x, dim, keepdim=True).values
     shifted = x - max_value
     exp_x = torch.exp(shifted)
     return exp_x / torch.sum(exp_x, dim, keepdim=True)
 
-def scaled_dot_product_attention(queries: torch.Tensor, keys: torch.Tensor, values: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
+def scaled_dot_product_attention(queries: torch.Tensor, keys: torch.Tensor, values: torch.Tensor, mask: torch.Tensor | None = None):
     # queries: (..., q_len, d_k), keys: (..., k_len, d_k), values: (..., k_len, d_v)
     d_k = queries.shape[-1]
     # scores_qk = (..., q_len, d_k) × (..., k_len, d_k) -> (..., q_len, k_len)
@@ -120,7 +120,7 @@ def scaled_dot_product_attention(queries: torch.Tensor, keys: torch.Tensor, valu
     return output
 
 class CausalMultiHeadSelfAttention(nn.Module):
-    def __init__(self, d_model: int, num_heads: int, theta: float | None = None, max_seq_len: int | None = None, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
+    def __init__(self, d_model: int, num_heads: int, theta: float | None = None, max_seq_len: int | None = None, device: torch.device | None = None, dtype: torch.dtype | None = None):
         super().__init__()
         self.d_model = int(d_model)
         self.num_heads = int(num_heads)
@@ -136,7 +136,7 @@ class CausalMultiHeadSelfAttention(nn.Module):
         else:
             self.rope = None
 
-    def forward(self, x: torch.Tensor, token_positions: torch.Tensor | None = None) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, token_positions: torch.Tensor | None = None):
         # x: (..., seq_len, d_model)
         seq_len = x.shape[-2]
         q = self.q_proj(x)
